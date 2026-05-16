@@ -1,0 +1,13 @@
+# Slim requirements for the Mastersheet filter tool — used by the Fly.io
+# Docker image. No google-genai, playwright, ddgs, or anything that the
+# LLM pipeline needs. Keep this file in sync with the imports of
+# mastersheet_api.py + mastersheet_routes.py + mastersheet_filter.py
+# + mastersheet_export.py.
+
+fastapi
+uvicorn[standard]
+pandas
+openpyxl
+pyyaml
+reportlab
+python-dotenv

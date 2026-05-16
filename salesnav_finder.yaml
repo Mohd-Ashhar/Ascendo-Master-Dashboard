@@ -1,0 +1,4 @@
+# Sales Navigator URL Builder Config
+# Currently builds keyword search URLs from name + company.
+# Future: member-ID based direct profile URLs via Selenium (see commented code in linkdurl.py).
+base_url: "https://www.linkedin.com/sales/search/people"

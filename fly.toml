@@ -1,0 +1,41 @@
+# fly.toml — Ascendo Mastersheet filter tool
+#
+# After editing app name (or running `fly launch --no-deploy` to generate one):
+#   fly secrets set FRONTEND_URL="https://your-vercel-app.vercel.app"
+#   fly deploy
+#
+# To stay within Fly's free-tier credit: keep one shared-cpu-1x machine with
+# 512 MB. `min_machines_running = 1` is what keeps it always-on (no idle stop)
+# — that's the whole point of using Fly for this.
+
+app = "ascendo-mastersheet"          # rename in `fly launch` if taken
+primary_region = "iad"               # change to whichever region is closest to most users
+kill_signal = "SIGINT"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # MASTERSHEET_PATH is baked into the Dockerfile; FRONTEND_URL is set via
+  # `fly secrets set` so it's not committed.
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false          # <- the always-on switch
+  auto_start_machines = true
+  min_machines_running = 1            # <- never let Fly idle-stop the only machine
+
+  [[http_service.checks]]
+    grace_period = "30s"              # workbook takes ~5-10 s to parse on first boot
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512                     # 256 is too tight once pandas loads; 512 is comfy

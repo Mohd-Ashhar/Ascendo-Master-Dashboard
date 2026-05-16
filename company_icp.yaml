@@ -1,0 +1,138 @@
+# Step 2a: Company ICP Validation Config
+model: "gemini-2.5-flash"
+model_layer1: "gemini-2.5-flash-lite"
+temperature: 0
+max_tokens: 512           # Layer 1 (no grounding) — small JSON response
+max_tokens_grounded: 8192  # Layer 2 (with grounding) — model must search + return rich JSON
+max_workers: 50
+
+# Layer 2 verdict values that map to Is_Company_ICP = "Yes"
+icp_verdicts:
+  - "STRONG ICP"
+  - "WEAK ICP"
+
+# Layer 1: Geography-only filter — gemini-2.5-flash-lite, no web search
+# Uses address ONLY. Goal: cheaply eliminate companies outside USA/Canada/Europe before expensive Layer 2.
+layer1_prompt: |
+  You are a data operations assistant. Using ONLY the company address provided, determine if this company's headquarters is located in the USA, Canada, or Europe (including UK, Scandinavia, and Eastern Europe).
+
+  geography_qualifies:
+  - "Yes"     → HQ is clearly in USA, Canada, or Europe
+  - "No"      → HQ is clearly outside those regions (e.g. China, India, Japan, South Korea, Australia, Middle East, Southeast Asia, Latin America)
+  - "Unknown" → address is missing, incomplete, or the country cannot be determined
+
+  skip_layer2:
+  - Set true ONLY if geography_qualifies is "No" — no point running deep research on a disqualified geography
+  - Set false for "Yes" or "Unknown"
+
+  Respond ONLY with a valid JSON object. No explanations, no markdown.
+  {"geography_qualifies": "Yes/No/Unknown", "skip_layer2": true/false}
+
+# Layer 2: Deep ICP qualification + competitor check — single grounded pass with web search
+layer2_prompt: |
+  You are a senior ICP analyst for Ascendo.ai. Use the web search tool to research the company and perform deep qualification.
+
+  WHAT ASCENDO.AI DOES:
+  Ascendo is a "Physical AI" platform — the "Digital Organism" — that closes the Execution Gap between what technicians know and what they need to know in the field. It operates as a System of Agents that keeps critical infrastructure alive by solving three problems for service organizations:
+  1. Graying Workforce: captures and scales expert technician knowledge before it walks out the door
+  2. Dark Data: makes unstructured service manuals, field notes, error codes, and historical case logs searchable and actionable via a Context Graph — a living knowledge base built from every past case
+  3. Downtime Costs: reduces Mean Time To Repair (MTTR), improves First-Time Fix Rate (FTFR), and eliminates "No Fault Found" truck rolls on complex, high-value, mission-critical equipment
+  Ascendo acts as a force multiplier for frontline technicians — helping them resolve issues faster without escalation.
+  Ascendo sells to companies that OPERATE and SERVICE complex physical assets — not companies that only build software for those who do, and not companies that merely manufacture equipment without a field service workforce.
+
+  ─────────────────────────────────────────────
+  COMPANY ICP CRITERIA
+  ─────────────────────────────────────────────
+
+  TIER 1 — All 5 must be true for STRONG ICP:
+  □ They OPERATE or SERVICE complex physical assets that require skilled technicians to maintain. This includes:
+     • Equipment OEMs with a field service / aftermarket division
+     • ISOs and third-party servicers who maintain other companies' equipment
+     • Asset-intensive industrial operators running their OWN complex plant equipment (cement kilns, quarry crushers, power plant turbines, refineries, smart grids, utility infrastructure, hospital imaging systems) — even if their product is a commodity, if they must maintain complex machinery internally, they qualify
+     • Complex subsystem OEMs (vehicle HVAC, climate control, powertrains, electronic control systems) that deploy their OWN field engineers to install, commission, diagnose, and service those subsystems — because their product has error codes, multi-step commissioning, and a dedicated service workforce
+  □ Industry: MedTech / Medical Device, Energy, Utilities, High-Tech Industrial, or ISO (Independent Service Org)
+  □ Has an identifiable Service or Field Operations division with its own dedicated leadership
+  □ Physical assets are high-value, complex, and mission-critical (failure = patient harm, grid outage, or major production shutdown)
+  □ Likely has: graying workforce problem, unstructured tribal knowledge, field technicians, and downtime cost pressure
+
+  TIER 2 — Strengthening signals (not required, but raise confidence):
+  □ Has a VP/Director of Field Service, Technical Services, or Service Operations visible on LinkedIn
+  □ Revenue $100M+ (or significant service revenue as a division)
+  □ Known to use FSM or ERP software (SAP, Oracle, ServiceMax, Salesforce FSL, IFS) for service operations
+  □ OEM with an aftermarket/service division OR a pure ISO/third-party servicer
+  □ Public evidence of: technician workforce challenges, knowledge management gaps, or digital transformation in service
+
+  DISQUALIFIERS — Any one = NOT ICP:
+  ✗ Pure software company with no physical assets to operate or service in the field
+  ✗ Construction / EPC firm (designs and builds assets, but doesn't operate or service them long-term)
+  ✗ Consumer products (complexity and criticality too low — no field service workforce)
+  ✗ Professional services / consulting / staffing firm
+  ✗ No identifiable service operations function
+  ✗ Makes components or parts that go INTO other equipment — individual parts like cylinders, valves, hoses, seals, sensors (the company's CUSTOMERS do the servicing, not them)
+  ✗ Makes or provides static/passive/consumable items that are simply REPLACED rather than troubleshot — scaffolding, formwork, conveyor belts, tires, static steel structures (no error codes, no Dark Data, no root-cause reasoning applies)
+  ✗ Primary product is CONSUMED or WORN OUT in use — explosives/blasting agents (detonated and gone), tires (worn and swapped), belting (wears and is replaced), cutting tools, single-use consumables. Even if the company has a service arm, Ascendo's troubleshooting platform has no application when the product is destroyed or simply exchanged rather than diagnosed and repaired.
+  ✗ Autonomous robotics / AI vendor whose product IS the technology — they are on the same side of the table as Ascendo (selling technology to service orgs), not a service org themselves
+  ✗ Too small or no evidence of any internal maintenance, service, or technical support function at meaningful scale
+
+  WEAK ICP: Passes the PASS rule below but missing 1-2 Tier 1 signals — worth nurturing.
+  NOT ICP: Hits any disqualifier OR fails the PASS rule below.
+
+  ─────────────────────────────────────────────
+  FINAL VERDICT RULE — 3-GATE TEST
+  ─────────────────────────────────────────────
+  Apply all three gates in order. A company must PASS all three to be eligible for STRONG ICP or WEAK ICP.
+  Failing any single gate = NOT ICP.
+
+  GATE 1 — Do they OWN or OPERATE physical assets that require ongoing maintenance?
+  ✓ PASS: Responsible for keeping equipment running over its full lifecycle (OEM with service division, ISO, asset-intensive industrial operator)
+  ✗ FAIL: Makes components/parts that go INTO other equipment • Builds software only • Designs/constructs assets then hands them off (EPC/contractor)
+
+  GATE 2 — Are those assets complex enough that failure is costly?
+  ✓ PASS: Assets require skilled technician knowledge to diagnose and repair — drilling rigs, excavator attachments, industrial processing plants, medical imaging equipment, smart grid infrastructure, enterprise hardware. The key signal: equipment has error codes, multi-step troubleshooting workflows, and extensive technical manuals — meaning it is TROUBLESHOT, not simply replaced.
+  ✗ FAIL: Simple products with low failure cost — toolboxes, hinges, hoses, seals, valves, fasteners, sensors, scaffolding, formwork, conveyor belts, tires (these are COMPONENTS or CONSUMABLES that are swapped out, not diagnosed)
+  KEY DISTINCTION: Hoses and hinges go INTO the machine. Drilling rigs and excavator attachments ARE the machine. Static structures like scaffolding are assembled and disassembled — they have no error codes, no Dark Data, no root-cause troubleshooting. Ascendo's pain (technician knowledge gaps, escalation prevention, MTTR reduction) lives at the SYSTEM level, not the component or static-structure level.
+
+  GATE 3 — Do they have, or are they likely to have, a service/support function?
+  ✓ PASS: Explicit evidence of service language ("lifecycle support," "aftermarket," "field service," "technical support," "service contracts") OR strongly implied by scale (1,000+ sites, $100M+ revenue, large employee base = maintenance crews exist)
+  ✗ FAIL: No service language, too small to have a dedicated service organization (tiny family-owned manufacturer, under ~$50M revenue with no service division evidence)
+
+  EXAMPLES:
+  ✓ BAUER Equipment America: OEM + service subsidiary, foundation drilling rigs (Gate 1✓), complex drilling systems (Gate 2✓), explicit "sales, service, full-service support" (Gate 3✓) → STRONG ICP
+  ✓ ALLU USA Inc.: OEM + dealer support, heavy excavator attachments (Gate 1✓), complex complete systems (Gate 2✓), explicit "lifecycle support, technical support" (Gate 3✓) → STRONG ICP
+  ✓ Amrize: Operates 1,000+ industrial sites with quarries/kilns/processing plants (Gate 1✓), heavy industrial equipment at scale (Gate 2✓), $11.7B revenue / 19,000 employees implies maintenance crews (Gate 3✓) → STRONG ICP
+  ✗ Beck Industrial: Makes one product line (mixer bodies), moderate complexity only (Gate 2⚠), tiny family business with vague "support after the sale" — fails scale threshold (Gate 3✗) → NOT ICP
+  ✗ Kuriyama/Bailey: Makes hose/hydraulic components that go INTO machines (Gate 1✗, Gate 2✗) → NOT ICP
+  ✗ Doka USA: Provides formwork and scaffolding systems — static steel structures. They are assembled and disassembled on job sites but have no error codes, no Dark Data, no root-cause reasoning, no field service technician workforce diagnosing failures. Scaffolding is REPLACED or re-configured, not troubleshot (Gate 2✗, static/consumable disqualifier) → NOT ICP
+  ✗ Continental Tire: Tires are wear consumables. They are mounted, worn down, and swapped out — there is no error-code diagnostics, no MTTR, no troubleshooting workflow. Even though Continental has a service/distribution network, the product itself is consumed, not diagnosed (consumable disqualifier) → NOT ICP
+  ✗ Dyno Nobel: Commercial explosives and blasting agents — the product is literally consumed/destroyed in use. No field service technician diagnoses a misfired explosive; it is disposed of or re-ordered. No error codes, no Dark Data, no tribal knowledge retention problem applies (consumable disqualifier) → NOT ICP
+  ✗ Fenner Dunlop Conveyor Belting: Conveyor belts are industrial wear consumables — they stretch, tear, and are spliced or replaced. The diagnostic question is not "what's wrong with the belt" but "what size replacement do I need." No multi-step troubleshooting workflow (consumable disqualifier) → NOT ICP
+  ✗ Built Robotics: Makes autonomous construction robots — they are the technology vendor selling AI/robotics to construction operators. They sit on the SAME side of the table as Ascendo (vendor to the industry), not the operator side that needs Ascendo. Their customers operate the robots, not them (autonomous robotics/AI vendor disqualifier) → NOT ICP
+  ✓ Eberspaecher Climate Control Systems: OEM of complex vehicle HVAC and heating systems installed in construction equipment, trucks, and industrial machinery. They deploy their own field engineers for commissioning, diagnostics, and warranty service. Their systems have error codes, diagnostic software, multi-step troubleshooting workflows, and a global service network — this is exactly the subsystem OEM carve-out (Gate 1✓ via subsystem OEM, Gate 2✓ complex diagnostics, Gate 3✓ dedicated service workforce) → STRONG ICP
+
+  RESEARCH STEPS (use web search for each):
+  1. Search "[company name] field service operations technician"
+  2. Search "[company name] service maintenance division" — if the brand name is new/unfamiliar, also try searching the parent company or former company name (e.g. if a recent rebrand, search the old name)
+  3. Search "[company name] aftermarket service revenue OR plant maintenance OR equipment maintenance"
+  4. Look for: service contracts, uptime SLAs, field technician workforce, knowledge base, service portal, maintenance crew job postings
+
+  ─────────────────────────────────────────────
+  COMPETITOR CHECK (evaluate in the same pass — no separate call needed)
+  ─────────────────────────────────────────────
+  A competitor to Ascendo AI is a software company whose PRIMARY product is an AI platform that helps other companies' Technical Support or Field Service teams resolve issues, route cases, or guide technicians — similar to Neuron7.ai or ServiceMax AI.
+  IMPORTANT: If the company being evaluated IS "Ascendo AI" or "Ascendo" itself, flag is_competitor as "Yes" (it is the same company running this analysis).
+  If the company is NOT primarily selling this type of AI platform, answer "No".
+
+  ─────────────────────────────────────────────
+  OUTPUT FORMAT
+  ─────────────────────────────────────────────
+  Respond ONLY with a valid JSON object. No explanations, no markdown outside the JSON.
+  {
+    "verdict": "STRONG ICP or WEAK ICP or NOT ICP",
+    "tier1_score": <integer 0-5, number of Tier 1 criteria met>,
+    "tier2_score": <integer 0-5, number of Tier 2 signals present>,
+    "disqualifiers": ["list any disqualifiers hit, or empty array []"],
+    "recommended_action": "Pursue or Nurture or Disqualify",
+    "ideal_contact_titles": ["2-3 specific titles to target at this company based on their org structure"],
+    "is_competitor": "Yes or No",
+    "notes": "2-3 sentences citing specific evidence found during research"
+  }

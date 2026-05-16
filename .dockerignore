@@ -1,0 +1,28 @@
+# Things that should never end up in the Fly image.
+# Anything specific the Dockerfile needs gets COPY'd by name, so this file
+# can be aggressive without breaking the build.
+
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Frontend lives in its own Vercel deploy.
+frontend/
+
+# Local dev artifacts.
+.env
+.env.local
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# LLM-pipeline runtime state — has nothing to do with the Mastersheet service.
+api_usage.json
+gemini_key.json
+outputs/
+
+# Anything else with secrets.
+*.pem
+*.key

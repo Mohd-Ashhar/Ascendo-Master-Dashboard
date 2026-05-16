@@ -1,0 +1,65 @@
+# Step 2c: Contact Finder Config
+# Finds decision-maker contacts for ICP companies that have no people attached
+# (i.e. exhibitor-only rows where the Name column is empty).
+# Runs AFTER Step 2a (Company ICP) and BEFORE Step 2b (Contact ICP).
+
+model: "gemini-2.5-flash"
+temperature: 0
+max_tokens: 2048
+max_workers: 10          # lower than other steps — grounded calls are expensive
+max_contacts_per_company: 5   # cap new rows injected per company
+
+# Target persona priority — model is instructed to prefer these in order
+target_titles:
+  - "VP of Field Service"
+  - "VP of Service Operations"
+  - "Director of Field Service"
+  - "Director of Service Operations"
+  - "Head of Field Service"
+  - "Head of Technical Support"
+  - "VP of Technical Services"
+  - "Chief Operating Officer"
+  - "VP of Aftermarket"
+  - "Director of Aftermarket Services"
+  - "VP of Customer Support"
+  - "Director of Customer Success"
+
+prompt: |
+  You are a sales intelligence researcher for Ascendo.ai.
+  Your task is to find real, named decision-makers at a specific company using web search.
+
+  TARGET COMPANY: {company}
+
+  ASCENDO SELLS TO: Companies that operate or service complex physical equipment — OEMs with
+  field service divisions, ISOs, and asset-intensive industrial operators. The economic buyers
+  are the leaders who own field service, technical support, aftermarket, and service operations.
+
+  SEARCH INSTRUCTIONS:
+  1. Search: "{company} VP Field Service OR Director Service Operations LinkedIn"
+  2. Search: "{company} Head of Technical Support OR Aftermarket leader"
+  3. Search: "{company} leadership team site:linkedin.com"
+  4. Also check the company website's About/Leadership page if findable.
+
+  FIND UP TO {max_contacts} real people. For each person you find:
+  - Name must be a REAL person discovered via search (never fabricate)
+  - Title must be their ACTUAL current job title
+  - LinkedIn URL must be a real /in/ profile URL you found (leave blank string "" if not found — never guess)
+
+  PRIORITY ORDER for titles (higher = more preferred):
+  VP/SVP/EVP of Field Service > Director of Field Service > Head of Technical Support >
+  VP of Service Operations > VP of Aftermarket > COO > VP of Customer Support >
+  Director of Customer Success
+
+  Only include people whose role relates to: field service, technical support, service operations,
+  aftermarket, or customer operations. Exclude: marketing, HR, finance, sales, IT infrastructure.
+
+  Respond ONLY with a valid JSON array. No markdown, no explanation outside the JSON.
+  [
+    {
+      "name": "First Last",
+      "title": "Their Actual Title",
+      "linkedin_url": "https://www.linkedin.com/in/their-profile OR empty string"
+    }
+  ]
+
+  If no qualifying contacts can be found after searching, return an empty array: []

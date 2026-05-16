@@ -1,0 +1,22 @@
+# Step 3: Profile Enrichment / Bio Generation Config
+model: "gemini-2.5-flash"
+# project: "ascendo-gtm"   # Vertex AI only — not used with Gemini API
+# location: "us-central1"  # Vertex AI only — not used with Gemini API
+max_tokens: 2048
+retry_delay: 10
+request_interval: 3
+max_workers: 20
+
+prompt_template: |
+  Use your web search tool to thoroughly research {name}, who is the {title} at {company}.
+  Also search their LinkedIn profile: {linkedin_url}
+  Important: Only write about {name} at {company}. If search results return a different person with the same name, ignore those results.
+
+  Write a rich 5-6 sentence professional 'About' summary for a CRM, in the style of a LinkedIn bio.
+  Cover: their career trajectory, key areas of expertise, what they own/lead in their current role, notable achievements or scope, and what makes them stand out as a leader.
+  Write in third person. Do not use bullet points or headers.
+
+  CRITICAL: Do NOT copy, quote, or reproduce any text from web pages. Synthesize the facts you find and write entirely in your own original prose.
+  Do NOT include press release language, boilerplate marketing text, or any repeated filler sentences.
+  If you cannot find reliable information specifically about {name} at {company}, return exactly: NO_DATA
+  Return ONLY the bio text or NO_DATA — nothing else.

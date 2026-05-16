@@ -1,0 +1,21 @@
+# ── Core pipeline ─────────────────────────────────────────────────────────────
+pandas
+openpyxl
+google-generativeai
+pyyaml
+duckduckgo_search
+python-dotenv
+requests
+beautifulsoup4
+
+# ── Web automation (scraper) ───────────────────────────────────────────────────
+playwright
+selenium
+
+# ── API server ────────────────────────────────────────────────────────────────
+fastapi
+uvicorn[standard]
+python-multipart
+
+# ── Mastersheet filter tool (rule-based, no LLM) ──────────────────────────────
+reportlab

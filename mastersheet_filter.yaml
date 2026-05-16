@@ -1,0 +1,106 @@
+# mastersheet_filter.yaml
+# Vocabularies for the rule-based Mastersheet filter.
+# Seeded from contact_icp_v1.yaml, contact_icp_v2.yaml, company_icp.yaml.
+# Keep in sync with mastersheet_filter.py — keys here are referenced by name.
+
+source:
+  sheet: "Pivot data"
+  # Columns this module reads. If the sheet renames, update here.
+  columns:
+    title_category: "Title_ Category"
+    industry_vertical: "Industry Vertical"
+    person_industry: "person_industry"
+    current_position: "current_position"
+    company_size_from: "company_size_from"
+    country: "person_country"
+    company_icp: "Company ICP"
+    contact_icp: "Contact ICP"
+
+# Seniority buckets. Each maps to a regex applied to current_position (case-insensitive),
+# combined OR'd with title_category equality where given.
+# director is a special case: only counts if company_size_from >= director_min_headcount.
+seniority:
+  vp:
+    title_category: "VP"
+    regex: '\b(?:VP|SVP|EVP|Vice President|Senior Vice President|Executive Vice President)\b'
+  president:
+    regex: '\bPresident\b'
+    exclude_regex: 'Vice President|VP'
+  chief:
+    regex: '\bChief\b|\b(?:COO|CTO|CIO|CXO|CRO)\b'
+    exclude_regex: 'Chief of Staff'
+  head_of:
+    regex: '\bHead of\b'
+  director:
+    title_category: "Director"
+    regex: '\bDirector\b'
+    director_min_headcount: 5000
+
+# Service-related functions. Each is a list of keywords matched (word-boundary,
+# case-insensitive) against current_position.
+functions:
+  field_service:        ['Field Service', 'Field Engineering']
+  technical_support:    ['Technical Support', 'Tech Support']
+  service_operations:   ['Service Operations', 'Service Delivery', 'Service Management']
+  customer_support:     ['Customer Support', 'Customer Service']
+  after_sales:          ['After-Sales', 'Aftersales', 'Aftermarket']
+  field_operations:     ['Field Operations']
+  clinical_engineering: ['Clinical Engineering', 'Biomedical Engineering', 'HTM']
+  managed_services:     ['Managed Services']
+  customer_success:     ['Customer Success']
+
+# Industry → mix of Industry Vertical equality + person_industry membership + keyword fallback.
+# NOTE: Mastersheet has the typo "Energy & Utilites" (missing 'i'). We match the typo as
+# stored, and ALSO accept the correctly-spelled variant in case data is later cleaned.
+industries:
+  medical_devices:
+    industry_vertical: ["Med Device"]
+    person_industry:   ["Hospital & Health Care", "Medical Devices", "Biotechnology", "Pharmaceuticals", "Medical Device"]
+  energy_and_utilities:
+    industry_vertical: ["Energy & Utilites", "Energy & Utilities"]
+    person_industry:   ["Oil & Energy", "Utilities", "Renewables & Environment", "Mining & Metals"]
+  telecommunications:
+    industry_vertical: ["Telecommunications"]
+    person_industry:   ["Telecommunications", "Wireless"]
+  hightech_hardware:
+    industry_vertical: ["HighTech Hardware"]
+    person_industry:   ["Computer Hardware", "Networking Hardware", "Computer Networking", "Consumer Electronics"]
+  semiconductor:
+    person_industry:   ["Semiconductors"]
+  industrial_manufacturing:
+    industry_vertical: ["Manufacturing", "Other Manufacturing"]
+    person_industry:   ["Machinery", "Electrical & Electronic Manufacturing", "Industrial Automation", "Mechanical or Industrial Engineering"]
+  aerospace_and_defense:
+    person_industry:   ["Aviation & Aerospace", "Defense & Space"]
+  data_center_critical_infrastructure:
+    # No clean industry column for this — fall back to text match on
+    # current_position OR company_name.
+    keyword_columns: ["current_position", "company_name"]
+    keywords: ["Data Center", "Data Centre", "Critical Infrastructure", "Colocation"]
+
+# Default geography set used by the ICP preset.
+default_countries:
+  - "United States"
+  - "Canada"
+  - "United Kingdom"
+  - "Germany"
+  - "France"
+  - "Netherlands"
+  - "Australia"
+
+# Default headcount minimum used by the ICP preset.
+default_min_headcount: 500
+
+# Output columns returned by /mastersheet/filter and exports.
+output_columns:
+  - "full_name"
+  - "current_position"
+  - "company_name"
+  - "person_industry"
+  - "Industry Vertical"
+  - "person_country"
+  - "company_size_from"
+  - "email1"
+  - "person_linkedin_url"
+  - "Company ICP"
+  - "Contact ICP"

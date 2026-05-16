@@ -1,0 +1,9 @@
+# Step 3: LinkedIn URL Finder Config
+search_settings:
+  site_filter: "site:linkedin.com/in/"
+  max_results: 3
+  delay_seconds: 2
+
+# Behavioral settings
+auto_open_browser: true
+save_rejected_as_none: true
